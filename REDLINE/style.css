@@ -46,3 +46,5 @@ h1{font:italic 1000 min(14.8vh,14vw)/.96 Arial;margin:0;letter-spacing:-.065em;t
 @media(pointer:coarse),(max-width:650px){#skyControls{bottom:calc(min(17vw,72px) + 7%)}}
 @media(max-height:540px){#skyControls{bottom:23%}#skyControls button{height:26px;font-size:11px;padding:0 9px}}
 @media(max-width:350px){#times button{padding:0 6px;font-size:11px}}
+
+#rivalSettings{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:0 auto 8px}#rivalMode{height:30px;font-size:12px;white-space:nowrap}#rivalMode[aria-pressed=true]{background:var(--lime);color:#10172b}#rivalStatus{font-size:12px;color:#fff;text-shadow:0 1px 4px #000}#rivalStatus:empty{display:none}@media(max-height:540px){#rivalSettings{margin-bottom:3px}#rivalMode{height:23px}}

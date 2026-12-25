@@ -1,3 +1,19 @@
+async function assetNames(k){
+ const valid=n=>typeof n==='string'&&/^[^/\\]+\.(webp|png|jpe?g|avif)$/i.test(n)&&!n.startsWith('.');
+ const fallback=[...(stock[k]||[]),...Object.keys(window.packedAssets||{}).filter(p=>p.startsWith('assets/'+k+'/')).map(p=>{try{return decodeURIComponent(p.split('/').pop())}catch{return p.split('/').pop()}})];
+ if(window.packedAssets||location.protocol==='file:')return [...new Set(fallback.filter(valid))];
+ try{
+ const res=await fetch('assets/'+k+'/',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+ if(!res.ok)throw Error();
+ const body=await res.text();let names;
+ try{const data=JSON.parse(body);if(!Array.isArray(data))throw Error();names=data.filter(f=>f.type==='file').map(f=>f.name)}catch{
+ const doc=new DOMParser().parseFromString(body,'text/html');
+ names=[...doc.querySelectorAll('a[href]')].map(a=>{try{const u=new URL(a.getAttribute('href'),res.url||new URL('assets/'+k+'/',location.href));const dir=new URL('assets/'+k+'/',location.href);if(u.origin!==dir.origin||!u.pathname.startsWith(dir.pathname))return '';return decodeURIComponent(u.pathname.slice(dir.pathname.length))}catch{return ''}});
+ if(!names.some(valid))throw Error();
+ }
+ return [...new Set(names.filter(valid))];
+ }catch{return [...new Set(fallback.filter(valid))]}
+}
 function assetURL(path){return window.packedAssets?.[path]||path}
 async function locker(pool,refresh){
  const el=id=>document.getElementById(id), dialog=el('assetDialog'), list=el('items'), red=!!pool.gt
@@ -7,19 +23,11 @@ async function locker(pool,refresh){
  try{chosen=JSON.parse(localStorage.getItem(key))||{}}catch{}
  const original={...pool}
  async function scan(){
- let live=true
  await Promise.all(Object.keys(stock).map(async k=>{
- let names=stock[k]
- try{
- if(window.packedAssets||location.protocol==='file:')throw Error()
- const res=await fetch('assets/'+k+'/',{cache:'no-store',signal:AbortSignal.timeout(3500)})
- const data=await res.json()
- if(!Array.isArray(data))throw Error()
- names=data.filter(f=>f.type==='file'&&/^[^/\\]+\.(webp|png|jpe?g|avif)$/i.test(f.name)&&!f.name.startsWith('.')).map(f=>f.name)
- }catch{live=false}
+ const names=await assetNames(k);
  catalog[k]=names.map(n=>({url:'assets/'+k+'/'+encodeURIComponent(n),name:labels[n.replace(/\.[^.]+$/,'')]||n.replace(/\.[^.]+$/,'')}))
  }))
- el('assetStatus').textContent=live?'フォルダから取得':'同梱の素材一覧'
+ el('assetStatus').textContent='利用可能な素材一覧' 
  }
  function options(k){return k==='rider'?[...catalog.rider,...catalog.ski]:catalog[k]}
  function render(k){

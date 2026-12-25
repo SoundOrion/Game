@@ -762,6 +762,7 @@ function records(){
  rec=0;try{rec=Number(localStorage.getItem(recordKey()))||0}catch{}
 }
 function select(i,mode){
+ if(starting)return;
  flight=null;lift=kick=0;dirty=true;track=i;T=tracks[i];kind=mode;build();records()
  for(let j=0;j<3;j++)$('c'+j).setAttribute('aria-pressed',String(i===j))
  for(let m of ['race','trial','cruise'])$(m).setAttribute('aria-pressed',String(kind===m))
@@ -784,7 +785,7 @@ try{savedTime=Number(localStorage.getItem('redlineSky'))}catch{}
 chooseTime([0,1,2,3,4].includes(savedTime)?savedTime:0)
 let demoState=null
 $('demo').onclick=()=>{
- if(!ready||state!=='menu')return
+ if(!ready||starting||state!=='menu')return
  demoState={kind,first};select(track,'cruise');start()
 }
 $('stopDemo').onclick=home
@@ -802,8 +803,25 @@ function show(){
  $('map').hidden=kind==='cruise'
  mix()
 }
-function start(){
- if(!ready)return
+let starting=false, colorRivals=false;
+try{colorRivals=localStorage.getItem('redlineColorRivals')==='true'}catch{}
+function rivalToggle(){
+ $('rivalMode').textContent='色違い：'+(colorRivals?'ON':'OFF');
+ $('rivalMode').setAttribute('aria-pressed',String(colorRivals));
+ $('rivalStatus').textContent='';
+}
+$('rivalMode').onclick=()=>{if(starting)return;colorRivals=!colorRivals;try{localStorage.setItem('redlineColorRivals',String(colorRivals))}catch{};rivalToggle()};
+rivalToggle();
+async function start(){
+ if(!ready||starting)return;
+ if(kind==='race'&&!colorRivals){
+ starting=true;const oldState=state,oldTrack=track,oldKind=kind;
+ $('go').disabled=true;$('rivalStatus').textContent='対戦車両を読み込み中…';
+ let ok=false;try{ok=await prepareRivals()}finally{starting=false;$('go').disabled=false}
+ if(state!==oldState||track!==oldTrack||kind!==oldKind)return;
+ if(!ok){home();$('rivalStatus').textContent='別車両がありません。画像を追加するか、色違いをONにしてください。';return}
+ $('rivalStatus').textContent='';
+ }else paint();
  sound();keys={};flight=null;lift=kick=0;state='count';cd=3;boost=100
  z=x=speed=steer=side=hit=lean=immunity=shake=life=clock=lapTime=padTime=peak=airflow=0
  lastPad=-1;braking=thrust=draft=false;cars=[];laps=[];rank=kind==='race'?8:1
@@ -850,14 +868,26 @@ function hud(){
 }
 function paint(){
  if(!oak){oak=foliage();stand=grandstand()}
- let base=track===2?images.jet:images.gt
- paints=[base]
+ let base=track===2?images.jet:images.gt;
+ paints=[base];
+ if(!colorRivals)return;
  for(let i=1;i<=7;i++){
- let item=document.createElement('canvas');item.width=512;item.height=256
- let p=item.getContext('2d')
- p.filter='hue-rotate('+[0,194,57,128,262,321,36,160][i]+'deg) saturate(1.35)'
- p.drawImage(base,0,0,512,256);paints.push(item)
+ let item=document.createElement('canvas');item.width=512;item.height=256;
+ let p=item.getContext('2d');
+ p.filter='hue-rotate('+[0,194,57,128,262,321,36,160][i]+'deg) saturate(1.35)';
+ p.drawImage(base,0,0,512,256);paints.push(item);
  }
+}
+async function prepareRivals(){
+ const k=track===2?'jet':'gt',base=images[k];
+ const selected=new URL(base.assetPath||base.src,location.href).href;
+ const names=await assetNames(k);
+ const paths=names.map(n=>'assets/'+k+'/'+encodeURIComponent(n)).filter(p=>new URL(p,location.href).href!==selected);
+ const candidates=(await Promise.all(paths.map(async path=>{try{const im=new Image();im.src=assetURL(path);await im.decode();return im}catch{return null}}))).filter(Boolean);
+ if(!candidates.length||images[k]!==base||(track===2?'jet':'gt')!==k)return false;
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ let result=[base];while(result.length<8)result.push(...shuffle([...candidates]).slice(0,8-result.length));
+ paints=result;return true;
 }
 for(let i=0;i<3;i++){
  track=i;T=tracks[i];build()
@@ -878,7 +908,7 @@ for(let id of ['left','right','brake','nitro']){
 window.onblur=()=>{keys={};if(state==='run'||state==='count')pause()}
 document.onvisibilitychange=()=>{if(document.hidden)window.onblur()}
 window.onkeydown=e=>{
- if($('assetDialog').open)return
+ if($('assetDialog').open||starting)return
  let k=e.code
  if(!/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Key[WASDPCMTB]|Space|ShiftLeft|Enter|Escape)$/.test(k))return
  if(e.target.tagName==='BUTTON'&&k==='Enter'&&state==='menu')return
@@ -913,4 +943,4 @@ const files={sky:'assets/sky/default.webp',day:'assets/day/default.webp',jet:'as
 document.documentElement.style.setProperty('--sky','url("'+assetURL(files.sky)+'")')
 Promise.all(Object.entries(files).map(([key,path])=>new Promise((ok,bad)=>{
  let i=images[key]=new Image();i.onload=ok;i.onerror=bad;i.assetPath=path;i.src=assetURL(path)
-}))).then(()=>{locker(images,k=>{if(k==='sky'||k==='day')chooseWorld('standard');if(k==='cosmos')chooseWorld('space');document.documentElement.style.setProperty('--sky','url("'+images.sky.src+'")');paint();dirty=true});ready=true;$('go').disabled=false;select(track,kind);requestAnimationFrame(frame)}).catch(()=>{$('go').disabled=false;$('go').textContent='再読み込み';$('go').onclick=()=>location.reload()})
+}))).then(async()=>{await locker(images,k=>{if(k==='sky'||k==='day')chooseWorld('standard');if(k==='cosmos')chooseWorld('space');document.documentElement.style.setProperty('--sky','url("'+images.sky.src+'")');paint();dirty=true});ready=true;$('go').disabled=false;select(track,kind);requestAnimationFrame(frame)}).catch(()=>{$('go').disabled=false;$('go').textContent='再読み込み';$('go').onclick=()=>location.reload()})
