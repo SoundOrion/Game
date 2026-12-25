@@ -1,0 +1,1 @@
+const stock={"rock": ["default.webp"], "rider": ["rider.webp"], "powder": ["default.webp"], "fir": ["default.webp"], "ski": ["skier.webp"], "alpine": ["default.webp"]}

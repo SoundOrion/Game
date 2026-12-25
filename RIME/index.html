@@ -1,0 +1,109 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>RIME | Endless Snowboarding</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#bde6fc;color:#102b48;font:700 15px Arial,sans-serif}canvas,#ui{position:fixed;inset:0;width:100%;height:100%}#ui{pointer-events:none;text-align:center}button{pointer-events:auto;cursor:pointer;border:0;color:inherit;font:inherit;background:#ffffffbc;display:inline-flex;align-items:center;justify-content:center;border-radius:60px;height:44px;min-width:44px;box-shadow:0 3px 14px #16375412}button:active{transform:scale(.95)}button:hover{filter:brightness(1.07)}header{position:absolute;top:4%;left:4%;right:4%;display:flex;align-items:center;gap:10px}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}#logo{width:49px;height:34px;stroke:none;fill:currentColor}#record{margin-right:auto;text-align:left;font-size:18px;font-weight:900}small{display:block;font-size:10px;letter-spacing:2px}#title{position:absolute;top:12%;width:100%}h1{font:1000 italic min(21vh,27vw) / .93 Arial,sans-serif;margin:0;letter-spacing:-.075em;transform:scaleX(1.09) skew(-4deg);padding-right:.08em;-webkit-text-stroke:.035em}#sub{font-size:clamp(10px,1.55vh,16px);letter-spacing:.43em;margin-top:1.2vh}#bottom{position:absolute;bottom:5%;width:100%}.go{background:#ff5427;color:white;padding:0 40px;gap:20px;font-size:18px;height:58px;box-shadow:0 5px #c83a1c,0 10px 24px #b53b1f33;letter-spacing:2px}#hint{margin-top:24px;font-size:13px;text-shadow:0 0 5px white}#hud{position:absolute;top:4%;width:100%;font:900 italic 36px Arial}#trick{position:absolute;top:26%;width:100%;font:900 italic 34px Arial;color:#ff5022;text-shadow:2px 2px white}#pad{position:absolute;bottom:6%;width:100%;padding:0 5%;display:flex;gap:10px}#pad button{width:66px;height:66px;font-size:24px}#pad #jump{margin-left:auto;font-size:14px;width:76px;background:#ff5629;color:white}#panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,365px);background:#f8fcff;padding:28px;border-radius:24px;box-shadow:0 0 0 100vmax #102b4855}h2{margin:0;font-size:27px}p{line-height:1.9;margin:18px auto}#home{margin-top:18px;display:block;width:100%;background:#e5eff7}[hidden]{display:none!important}@media(max-width:620px){#title{top:18%}header{gap:6px}#logo{width:36px}#record{font-size:14px}#hud{top:12%}#hint{font-size:12px}}@media(max-height:510px){#bottom{bottom:3%}#hint{display:none}.go{height:42px}#panel{padding:14px}p{margin:8px auto}}
+
+#pad{gap:1.4vw;padding:0 3%;align-items:center}
+#pad button,#pad #jump{width:min(17vw,70px);height:min(17vw,70px);min-width:0;font-size:clamp(12px,3.5vw,16px);box-shadow:0 3px 10px #16375422}
+#pad #down{margin-left:auto}#pad #jump{margin-left:0}#pad #up{background:#153857;color:white}
+#pad button:active{background:#ffb338;color:#112e49}
+#hud{pointer-events:none;text-shadow:0 1px 6px white}
+#hud small{font-size:12px;letter-spacing:1px}
+@media(max-height:560px){#panel{padding:10px}p{line-height:1.45;font-size:13px}#home{margin-top:5px}#pad{bottom:3%}#pad button,#pad #jump{height:54px;width:54px;font-size:12px}}
+#title{top:10%}h1{font-size:min(15vh,23vw)}
+#select{display:flex;justify-content:center;gap:10px;margin:2vh auto 7px}
+.opts{display:flex;border-radius:28px;padding:4px;background:#f9fcfff2;box-shadow:0 4px 18px #0c23402b}
+.opts button{font-size:13px;min-width:40px;padding:0 14px;height:34px;box-shadow:none;background:none;color:#18334e}
+.opts button[aria-pressed=true]{background:#152f4f;color:white}
+#desc,#hint{font-size:12px;color:white;text-shadow:0 1px 4px #12263e,0 0 9px #12263e}
+#desc{display:inline-block;background:#132944ab;border-radius:20px;padding:5px 14px}
+#hint{display:table;margin:18px auto 0;background:#132944b5;border-radius:22px;padding:6px 12px}
+header button,#panel{color:#102b48}#pad button:not(#jump):not(#up){color:#102b48}
+#hud,#record{text-shadow:0 1px 6px #6e8ca2}
+#hud small{margin-top:4px}#panel{max-height:94vh;overflow:auto;touch-action:pan-y}
+@media(max-width:620px){#title{top:13%}#select{flex-direction:column;align-items:center;gap:6px;margin-top:1.4vh}h1{font-size:min(12vh,22vw)}.opts button{height:30px;padding:0 15px}#desc{font-size:11px}#sub{letter-spacing:.27em}}
+@media(max-height:600px){#hint{display:none}#title{top:5%}h1{font-size:12vh}#sub{display:none}#select{flex-direction:row;gap:5px;margin:1vh auto 4px}.opts button{font-size:11px;min-width:29px;padding:0 7px;height:25px}#desc{font-size:10px;padding:3px 8px}#bottom{bottom:6%}.go{height:42px}#panel p{line-height:1.4}}
+
+#ui{color:white}#title,header,#hud{text-shadow:0 2px 14px #09283d99}
+#logo{filter:drop-shadow(0 2px 6px #0c263e66)}#record,#hud{text-shadow:0 1px 4px #142336,0 2px 16px #123e57}
+#panel{text-shadow:none}#select,#bottom{text-shadow:none}
+body{background:#27415b}.opts{box-shadow:0 3px 18px #102b4840}#desc{background:#10263ed9}
+#bottom{bottom:4.5%}#hint{font-weight:500;background:#152d47ba}
+#notice{display:table;margin:9px auto 0;font:700 14px Arial,sans-serif;color:white;background:#102b48df;text-shadow:none;border-radius:30px;padding:6px 16px}
+#trick{top:32%}
+@media(max-width:720px){#select{flex-wrap:wrap;flex-direction:row;gap:5px;width:min(95%,412px);margin:8px auto 5px}.opts button{min-width:28px;padding:0 9px;height:27px;font-size:12px}#title{top:12%}h1{font-size:min(10vh,21vw)}#sub{display:none}}
+@media(max-height:540px){#title{top:4%}#select{width:auto}.opts button{height:24px;padding:0 7px;font-size:11px}#hud{top:3%;font-size:24px}#notice{font-size:12px}#trick{top:34%}#panel p{font-size:12px}}
+
+#telemetry{position:absolute;top:4%;left:3%;text-align:left;text-shadow:0 2px 5px #102a40;font:italic 900 clamp(18px,3vh,28px) Arial}
+#telemetry b{font-size:.75em;color:#ffdb8a}#telemetry i{display:block;height:3px;background:#ffc156;border-radius:2px;margin-top:4px}
+#telemetry small{letter-spacing:1px;font-size:10px;margin-bottom:3px}
+em{font-size:12px}
+#trick{top:24%;font:italic 900 clamp(15px,3vh,24px) Arial;color:#fff;text-shadow:0 1px 4px #071725,0 0 14px #08233a}
+#panel{pointer-events:auto;overscroll-behavior:contain;padding:22px}
+#panel p{font-size:14px;line-height:1.7;touch-action:pan-y}#panel .go{font-size:16px;max-width:100%;padding:0 20px}
+#panel button:not(.go){height:38px;margin:12px 0 0;background:#e4edf4;width:100%}
+#panel button#home{background:transparent;margin:5px 0 0;color:#455d77}
+#panel b{display:block;font:900 italic 22px Arial;margin:10px auto 3px;color:#d94219}
+#pad{bottom:max(6%,env(safe-area-inset-bottom));padding:0 4%}
+#pad button{border:1px solid #ffffff8a;backdrop-filter:blur(5px)}
+#hud{font-size:30px;line-height:1.03}
+#notice{font-size:13px;margin-top:6px}
+#select{flex-wrap:wrap}
+@media(max-width:800px){.opts button{padding:0 9px;font-size:12px}}
+@media(max-width:620px){
+#hud{top:11%;font-size:25px}#trick{top:26%}
+#telemetry{left:5%}#telemetry small{font-size:10px}
+#select{max-width:340px;gap:5px}
+#select .opts button{font-size:11px;height:25px;min-width:24px;padding:0 7px}
+#select .opts:first-child button{min-width:68px}
+#desc{font-size:10px}#notice{font-size:11px}
+#hint{font-size:11px}
+}
+@media(max-height:540px){#hud{top:3%;font-size:22px}#hud small{font-size:10px}#notice{padding:3px 9px}#trick{top:26%}#panel{padding:12px}#panel p{line-height:1.45;font-size:12px}#panel button:not(.go){height:30px;margin-top:8px}#select{max-width:98%}.opts button{padding:0 6px;font-size:10px}#desc{display:none}header button{min-width:35px;height:35px}}
+#camera{padding:0 12px;font-size:13px}
+#select{max-width:830px;margin-left:auto;margin-right:auto}
+#title{top:8%}h1{font-size:min(13vh,22vw)}
+#hud{pointer-events:none}#hud em{font-size:.52em}
+@media(max-width:760px){
+ #select{width:96%;max-width:365px;gap:4px;flex-direction:row}
+ #title{top:12%}h1{font-size:9vh}
+ .opts button,#select .opts:first-child button{height:26px;min-width:0;padding:0 9px;font-size:11px}
+ #select .opts:first-child{margin:0 4%}
+ #camera{font-size:11px;padding:0 9px}
+ #hud{top:12%}#sub{display:none}
+}
+@media(max-height:540px){
+ #title{top:4%}#hud{top:4%}#select{width:97%;max-width:780px}
+ #select .opts:first-child{margin:0}
+ #select .opts button,#select .opts:first-child button{font-size:10px;padding:0 6px;min-width:0}
+ #select{margin-top:3vh}#sub{display:none}
+}
+</style>
+<canvas></canvas><div id="ui">
+<header><svg id="logo" viewBox="0 0 50 32"><path d="M0 30 19 2 27 14 23 20 19 14 8 30ZM19 30 34 7 49 30H39L34 20 27 30Z"/></svg><div id="record"><small>BEST</small><span id="best"></span></div>
+<button id="sound" aria-label="音の切り替え"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="M17 9l5 6m0-6-5 6"/></svg></button><button id="demo" title="自走デモ">デモ</button><button id="help" aria-label="遊び方">？</button><button id="camera" hidden>一人称</button><button id="pause" aria-label="一時停止" hidden>Ⅱ</button></header>
+<div id="title"><h1>RIME</h1><div id="sub">ALPINE FREERIDE</div>
+<div id="select"><button id="openLocker" disabled>素材</button>
+<div class="opts" role="group" aria-label="コース"><button id="fast">高速滑走</button><button id="wild">ランダム</button><button id="daily">今日の1km</button><button id="practice">練習</button></div>
+<div id="rules" class="opts" role="group" aria-label="モード"><button id="race">チャレンジ</button><button id="free">フリーラン</button></div>
+<div class="opts" role="group" aria-label="視点"><button id="eyes">一人称</button><button id="chase">後方</button></div>
+<div class="opts" role="group" aria-label="景色"><button id="auto">自動</button><button id="day">昼</button><button id="dusk">夕方</button><button id="night">夜</button></div>
+</div><div id="desc"></div></div>
+<div id="bottom"><button id="start" disabled class="go">読み込み中 <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button><div id="hint"></div></div>
+<div id="telemetry" hidden></div><div id="hud" hidden></div><div id="trick"></div>
+<div id="pad" hidden><button id="left">◀</button><button id="right">▶</button><button id="down">減速</button><button id="up">加速</button><button id="jump">JUMP</button></div>
+<div id="panel" hidden><h2></h2><p></p><button class="go" id="ok"></button><button id="next" hidden>別のコースを滑る</button><button id="restart" hidden>同じコースを最初から</button><button id="home">タイトルに戻る</button></div></div>
+<style>
+ #openLocker{background:#142439;color:white;min-width:44px;font-size:13px;border-radius:8px;padding:0 9px;height:32px}
+ #assetDialog{box-sizing:border-box;width:min(94vw,580px);max-height:88dvh;background:#101b2c;color:white;border:1px solid #536077;border-radius:18px;padding:18px;pointer-events:auto;font:600 14px system-ui}
+ #assetDialog::backdrop{background:#020917ad}#assetDialog,#assetDialog *{touch-action:pan-y}
+ #assetDialog select,#assetDialog button{background:#23354e;color:white;border:none;border-radius:9px;font:600 14px system-ui;padding:8px;height:auto;box-shadow:none}
+ #closeLocker{float:right}#assetStatus{display:block;margin-top:12px;color:#bed3eb}
+ #items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+ #items button{overflow-wrap:anywhere;display:block;min-width:0}#items img{width:100%;height:clamp(70px,17vh,150px);object-fit:contain;display:block;margin-bottom:6px}
+ #items button[aria-pressed=true]{outline:2px solid #75edd3}
+ </style><style>
+ #demo{font-size:13px;width:auto;min-width:0;padding:0 10px;white-space:nowrap}
+ #stopDemo{position:fixed;z-index:4;bottom:5%;left:50%;transform:translateX(-50%);height:36px;padding:0 16px;border-radius:24px;background:#10182ded;color:white;font:bold 13px system-ui;white-space:nowrap;border:1px solid #ffffff66;pointer-events:auto}
+ #stopDemo[hidden],#demo[hidden]{display:none!important}
+ @media(max-width:500px){#stopDemo{bottom:32%}#demo{padding:0 5px;font-size:12px}#badge{font-size:0}}
+ </style><button id="stopDemo" hidden>DEMO　終了</button><dialog id="assetDialog" aria-label="素材選択"><button id="closeLocker">閉じる</button><select id="group" aria-label="種類"></select><div id="items"></div><span id="assetStatus" role="status"></span></dialog><script src="assets/catalog.js"></script><script src="locker.js"></script><script src="game.js"></script></html>

@@ -1,0 +1,1 @@
+const stock={"sky": ["default.webp", "dinosaur.webp", "kyoto.webp", "toybox.webp", "underwater.webp"], "cosmos": ["default.webp"], "jet": ["default.webp"], "gt": ["default.webp"], "day": ["default.webp"]}

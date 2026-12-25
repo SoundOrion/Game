@@ -1,0 +1,43 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover"><title>REDLINE — Arcade Racing</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="world"></canvas>
+<div id="screen">
+<header><div id="badge"><span class="bars"></span> REDLINE</div><button id="camera" title="視点切替 C">後方</button><button id="audio" aria-label="サウンド切り替え" title="サウンド M"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path id="speaker" d="m17 9 6 6m0-6-6 6"/></svg></button><button id="full" title="全画面" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button id="demo" title="自走デモ">デモ</button><button id="help" title="遊び方">?</button><button hidden id="pause" aria-label="一時停止">Ⅱ</button></header>
+<div id="skyControls"><button id="skySwitch" hidden title="時間帯切替 T" aria-label="時間帯を切り替え"></button><button id="worldSwitch" hidden title="背景切替 B" aria-label="宇宙背景に切り替え"></button></div>
+<main id="menu">
+<div id="times" role="group" aria-label="時間帯"><button id="time0">自動</button><button id="time1">朝</button><button id="time2">昼</button><button id="time3">夕方</button><button id="time4">夜</button><span class="sky-divider" aria-hidden="true"></span><button id="worldstandard" title="標準背景">標準</button><button id="worldspace" title="宇宙背景">宇宙</button></div>
+<div id="hero"><h1>RED<span>LINE</span></h1><div id="sub">ARCADE　 RACING</div></div>
+<div id="dock">
+<div id="modes"><button id="openLocker" disabled>素材</button><button id="race">レース <small>2 LAPS</small></button><button id="trial">タイムアタック</button><button id="cruise">高速フリー走行</button></div>
+<div id="tracks">
+<button class="card" id="c0"><small>01　/　CIRCUIT</small><strong>富士スカイライン</strong><span></span></button>
+<button class="card" id="c1"><small>02　/　CITY</small><strong>東都ベイナイト</strong><span></span></button>
+<button class="card" id="c2"><small>03　/　ORBIT</small><strong>オービット・ゼロ</strong><span></span></button>
+<button class="go" id="go" disabled>準備中</button>
+</div>
+<div id="hint">← →　ステアリング　　 ↑　加速　　 ↓　ブレーキ　　 SPACE　ブースト　　 C　視点　　 B　背景　　 P　停止</div>
+</div>
+</main>
+<div id="hud" hidden>
+<div id="pos"></div><div id="timer"></div>
+<canvas id="map" width="360" height="280"></canvas>
+<div id="speed"><b id="km"></b> <small>KM/H</small><div id="bar"><i id="fill"></i></div><div id="charge"></div></div>
+<div id="alert"></div><div id="count"></div>
+<div id="ctrl" hidden><button id="left">◀</button><button id="right">▶</button><button id="brake">減速</button><button id="nitro">BOOST</button></div>
+</div>
+<section id="shade" hidden><div id="box"><small id="tag"></small><h2></h2><div id="stats"></div><button id="resume" class="go"></button><button id="again">リスタート</button><button id="home">コース選択に戻る</button></div></section>
+</div><style>
+ #openLocker{background:#142439;color:white;min-width:44px;font-size:13px;border-radius:8px;padding:0 9px;height:32px}
+ #assetDialog{box-sizing:border-box;width:min(94vw,580px);max-height:88dvh;background:#101b2c;color:white;border:1px solid #536077;border-radius:18px;padding:18px;pointer-events:auto;font:600 14px system-ui}
+ #assetDialog::backdrop{background:#020917ad}#assetDialog,#assetDialog *{touch-action:pan-y}
+ #assetDialog select,#assetDialog button{background:#23354e;color:white;border:none;border-radius:9px;font:600 14px system-ui;padding:8px;height:auto;box-shadow:none}
+ #closeLocker{float:right}#assetStatus{display:block;margin-top:12px;color:#bed3eb}
+ #items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+ #items button{overflow-wrap:anywhere;display:block;min-width:0}#items img{width:100%;height:clamp(70px,17vh,150px);object-fit:contain;display:block;margin-bottom:6px}
+ #items button[aria-pressed=true]{outline:2px solid #75edd3}
+ </style><style>
+ #demo{font-size:13px;width:auto;min-width:0;padding:0 10px;white-space:nowrap}
+ #stopDemo{position:fixed;z-index:4;bottom:5%;left:50%;transform:translateX(-50%);height:36px;padding:0 16px;border-radius:24px;background:#10182ded;color:white;font:bold 13px system-ui;white-space:nowrap;border:1px solid #ffffff66;pointer-events:auto}
+ #stopDemo[hidden],#demo[hidden]{display:none!important}
+ @media(max-width:500px){#stopDemo{bottom:32%}#demo{padding:0 5px;font-size:12px}#badge{font-size:0}}
+ </style><button id="stopDemo" hidden>DEMO　終了</button><dialog id="assetDialog" aria-label="素材選択"><button id="closeLocker">閉じる</button><select id="group" aria-label="種類"></select><div id="items"></div><span id="assetStatus" role="status"></span></dialog><script src="assets/catalog.js"></script><script src="locker.js"></script><script src="game.js"></script></body></html>
