@@ -26,13 +26,13 @@ $('camera').onclick=()=>view(!first)
 function lens(){
  let rush=Math.min(1,speed/45)
  focus=Math.min(W*.92,H*.95)*(1-.26*rush)
- let jumpHeight=4*air*(1-air)*(bigAir?3.45:1.18)
+ let jumpHeight=4*air*(1-air)*(largeAir?7.5:bigAir?3.45:1.18)
  let ramp=0
  if(wild){
- let f=section(Math.floor(z/100)),t=(z%100-39)/9
- if(f.type===1&&t>0&&t<1&&Math.abs(x-f.side*f.size*2.6)<2.55)ramp=1.35*t*t
+ let f=section(Math.floor(z/100)),t=(z%100-(f.large?24:39))/(f.large?24:9)
+ if(f.type===1&&t>0&&t<1&&Math.abs(x-f.side*f.size*2.6)<(f.large?4:2.55))ramp=(f.large?4.2:1.35)*t*t
  }
- eye=1.59-.28*rush-.16*landing-.11*Math.abs(lean)+jumpHeight+ramp+(bigAir?1.35*(1-air):0)+.012*Math.sin(z*1.48)
+ eye=1.59-.28*rush-.16*landing-.11*Math.abs(lean)+jumpHeight+ramp+(bigAir?(largeAir?4.2:1.35)*(1-air):0)+.012*Math.sin(z*1.48)
  horizon=H*(.40+.11*(slope(z)-.32)-.018*jumpHeight+.025*landing)
 }
 function snowfield(){
@@ -148,7 +148,8 @@ function scoring(dt,before,list,landed){
  topSpeed=Math.max(topSpeed,speed)
  if(!immune&&!impact){
  if(landed&&!crashedInAir){
- if(landed.rot){spins++;score(landed.big?'BIG 360°':'360°',landed.big?300:160)}
+ if(landed.large){if(landed.rot)spins++;score(landed.rot?'LARGE HILL 360°':'LARGE HILL',landed.rot?600:350)}
+  else if(landed.rot){spins++;score(landed.big?'BIG 360°':'360°',landed.big?300:160)}
  else if(landed.big)score('BIG AIR',120)
  }
  for(let [a,b,r,stone] of list){
@@ -165,7 +166,7 @@ function hud(){
  if(fast){
  $('telemetry').innerHTML='<small>DOWNHILL</small>'+Math.floor(z).toLocaleString()+' <em>m</em>'
  $('trick').textContent=''
- $('hud').innerHTML=Math.round(speed*3.6)+' <em>km/h</em><small>↘ '+Math.round(Math.atan(slope(z))*180/Math.PI)+'°</small>'
+ $('hud').innerHTML=Math.round(speed*3.6)+' <em>km/h</em><small>↘ '+Math.round(Math.atan(slope(z))*180/Math.PI)+'°</small>'+guide()
  return
  }
  $('trick').textContent=impact>0?'減速':hold>0?feedback:spin?'360°':''
@@ -188,7 +189,7 @@ function radar(list){
  for(let [a,b,r,stone] of list)if(Math.abs(a)<8.5&&b>=z&&b-z<range)dot(c,stone?'#425578':'#0c5859',...point(a,b-z),stone?2.65:2)
  for(let i=Math.floor(z/100);wild&&i<=Math.floor((z+range)/100);i++){
  let f=section(i),d=i*100+48-z
- if(f.type===1&&d>=0&&d<range){let [px,py]=point(f.side*f.size*2.6,d);c.fillStyle='#038be4';c.fillRect(px-6,py,12,6)}
+ if(f.type===1&&d>=0&&d<range){let [px,py]=point(f.side*f.size*2.6,d);c.fillStyle=f.large?'#8b42e8':'#038be4';c.fillRect(px-(f.large?9:6),py,f.large?18:12,6)}
  }
  if(daily&&1000-z<range){let [px,py]=point(0,1000-z);c.fillStyle='#111';c.fillRect(px-17,py,34,3)}
  let [px,py]=point(x,0)
@@ -282,7 +283,7 @@ onresize=resize;resize();choose(false,0)
 function drop(s){return .34*s-5.1*Math.cos(s/31)+.78*Math.sin(s/15)}
 function slope(s){return .34+5.1/31*Math.sin(s/31)+.052*Math.cos(s/15)}
 // Each 600 m pack contains all six features, in a seeded order.
-let wild=true,seed=1,sections=new Map(),bigAir=false
+let wild=true,seed=1,sections=new Map(),bigAir=false,largeAir=false
 const kinds=['カーブ','ジャンプ台','崖沿い','S字','岩の分岐','スラローム']
 function section(i){
  if(!sections.has(i)){
@@ -293,7 +294,7 @@ function section(i){
  }
  for(let j=0;j<6;j++){
  let n=group*6+j
- sections.set(n,{i:n,type:fast?[0,1,3,0,1,3][order[j]]:order[j],side:rnd(seed+n*19+21)<.5?1:-1,size:rnd(seed+n*37+812)})
+ sections.set(n,{i:n,type:fast?[0,1,3,0,1,3][order[j]]:order[j],side:rnd(seed+n*19+21)<.5?1:-1,large:rnd(seed+n*73+941)<.35,size:rnd(seed+n*37+812)})
  }
  }
  return sections.get(i)
@@ -371,21 +372,23 @@ function outline(){
  let f=section(n),b=n*100+48
  if(f.type!==1||b<z-1||b>z+76)continue
  let a=f.side*f.size*2.6
- let point=(l,t)=>project(a+l,b-9+9*t,1.35*t*t)
+ let len=f.large?24:9,w=f.large?4:2.55,col=f.large?'#8b42e8':'#1379b8'
+  let point=(l,t)=>project(a+l,b-len+len*t,(f.large?4.2:1.35)*t*t)
  for(let j=11;j>=0;j--){
  let t=j/12,k=(j+1)/12
- if(b-9+9*t<z-1)continue
- poly(c,j===11?'#e65021':j%2?'#edf7ff':'#deedfa',point(-2.55,t),point(2.55,t),point(2.55,k),point(-2.55,k))
- for(let s of [-1,1])poly(c,'#1379b8',point(s*2.55,t),point(s*2.35,t),point(s*2.35,k),point(s*2.55,k))
+ if(b-len+len*t<z-1)continue
+ poly(c,j===11?(f.large?'#b54cff':'#e65021'):j%2?'#edf7ff':'#deedfa',point(-w,t),point(w,t),point(w,k),point(-w,k))
+ for(let s of [-1,1])poly(c,col,point(s*w,t),point(s*(w-.2),t),point(s*(w-.2),k),point(s*w,k))
  }
- for(let t of [.36,.62,.86])if(b-9+9*(t-.11)>z-1)
- poly(c,'#1379b8',point(-1.4,t-.06),point(0,t+.05),point(1.4,t-.06),point(1.4,t-.11),point(0,t),point(-1.4,t-.11))
+ for(let t of [.36,.62,.86])if(b-len+len*(t-.11)>z-1)
+ poly(c,col,point(-1.4,t-.06),point(0,t+.05),point(1.4,t-.06),point(1.4,t-.11),point(0,t),point(-1.4,t-.11))
  }
 }
 function guide(){
  if(!wild)return ''
+ if(largeAir)return '<span id="notice">LARGE HILL / SUPER AIR</span>'
  let f=section(Math.floor((z+14)/100)),s=f.side>0?'右':'左',t=z-f.i*100
- let label=[s+'カーブ', 'ジャンプ台 '+(f.size<.38?'中央':s),s+'に崖',s+'から S字','岩を左右に回避','スラローム'][f.type]
+ let label=[s+'カーブ', (f.large?'ラージヒル ':'ジャンプ台 ')+(f.size<.38?'中央':s),s+'に崖',s+'から S字','岩を左右に回避','スラローム'][f.type]
  let ahead=[13,48,24,12,44,27][f.type]-t
  if(f.type===1&&t>48&&!bigAir)label='着地区間'
  return '<span id="notice">'+(f.type===1&&bigAir?'BIG AIR':label+(ahead>0?'　'+Math.ceil(ahead)+' m':''))+'</span>'
@@ -398,8 +401,8 @@ function features(before){
  if(Math.abs(v)<1&&!air)x*=Math.exp(-dt*.5)
  x=Math.max(-6.35,Math.min(6.35,x))
  }else x-=route(z)-route(before)
- if(f.type===1&&before<lip&&z>=lip&&!air&&Math.abs(x-f.side*f.size*2.6)<2.55){
- crashedInAir=false;bigAir=true;air=.001;spin=0;turn=0;beep(620)
+ if(f.type===1&&before<lip&&z>=lip&&!air&&Math.abs(x-f.side*f.size*2.6)<(f.large?4:2.55)){
+ crashedInAir=false;bigAir=true;largeAir=f.large;air=.001;spin=0;turn=0;beep(620)
  }
  for(let side of [-1,1]){
  let e=edge(z,side)
@@ -483,14 +486,14 @@ function cast(list){
  }}
 function rider(t){
  let [a,b]=project(x,z)
- let lift=bigAir?(.85+3.7*air)*(1-air):4*air*(1-air),u=Math.min(H*(mode==="run"?.219:.265),W*.41)
+ let lift=largeAir?(1.5+5.5*air)*(1-air):bigAir?(.85+3.7*air)*(1-air):4*air*(1-air),u=Math.min(H*(mode==="run"?.219:.265),W*.41)
  if(wild&&!air){
- let f=section(Math.floor(z/100)),t=(z%100-39)/9
- if(f.type===1&&t>0&&t<1&&Math.abs(x-f.side*f.size*2.6)<2.55)lift=.85*t*t
+ let f=section(Math.floor(z/100)),t=(z%100-(f.large?24:39))/(f.large?24:9)
+ if(f.type===1&&t>0&&t<1&&Math.abs(x-f.side*f.size*2.6)<(f.large?4:2.55))lift=(f.large?1.5:.85)*t*t
  }
  let phase=(air-turn)/(1-turn),rot=spin*2*Math.PI*phase*phase*(3-2*phase)
  c.save();c.translate(a,b);c.transform(1,-.13,.86+dusk*.45,-.34,0,0)
- c.globalAlpha=.26-lift*.12;c.drawImage(shadow[3],-u*.5,-u*(.92+lift*.4),u,u);c.restore()
+ c.globalAlpha=Math.max(0,.26-lift*.12);c.drawImage(shadow[3],-u*.5,-u*(.92+lift*.4),u,u);c.restore()
  c.save();c.translate(a,b);c.rotate(-.23+.023*v)
  contact(-u*.05,-u*.025,u*.56,u*.05,Math.max(0,.7-lift*.64));c.restore()
  c.save();c.translate(a,b+u*.075-H*.17*lift+impact*u*.05)
@@ -519,7 +522,7 @@ function objects(){
  }else if(f.type===5&&[9,14,19,24].includes(Math.floor(d/3))){
  let sign=f.side*(Math.floor(d/3)%2?1:-1)
  for(let k=0;k<3;k++)list.push([sign*(k*2.25+.4),b,k===1?3:.94,k!==1])
- }else if(f.type===1&&d>38&&d<43){
+ }else if(f.type===1&&!f.large&&d>38&&d<43){
  list.push([f.side*f.size*2.6-3.6,b,.81,true],[f.side*f.size*2.6+3.6,b,.81,true])
  }else if(f.type!==1&&f.type!==5&&i%5===0){
  let side=f.type===2?-f.side:rnd(i+seed)<.5?1:-1
@@ -626,7 +629,7 @@ function reset(m,retry=false){
  }
  statId='rimePts'+(daily?'Daily':wild?'Wild':'Practice')+(free?'Free':'Race')
  high=0;try{high=Number(localStorage[statId])||0}catch{}
- look=lean=0;bigAir=false;turn=0;elapsed=landing=impact=immune=0;x=z=v=air=spin=0;speed=fast?19:13;trail=[];show(m)}
+ look=lean=0;bigAir=largeAir=false;turn=0;elapsed=landing=impact=immune=0;x=z=v=air=spin=0;speed=fast?19:13;trail=[];show(m)}
 function start(retry=false){if(!ready)return;reset('run',retry===true);audio();beep(440)}
 function panel(m,title,info,label){
  show(m);document.querySelector('h2').textContent=title;document.querySelector('p').innerHTML=info;$('ok').textContent=label
@@ -636,7 +639,7 @@ $('start').onclick=start;$('pause').onclick=pause;$('home').onclick=()=>reset('m
 $('next').onclick=()=>start()
 $('restart').onclick=()=>start(true)
 $('ok').onclick=()=>mode=='pause'?show('run'):start(mode==='over')
-$('help').onclick=()=>panel('help','遊び方','高速滑走は障害物なし。視点は C キーか右上のボタンで変更。<br>左右でターン、↑で加速、↓で減速。<br>Space / JUMP で岩を跳び越え、空中で左右を押すと一回転。青い台は自動ジャンプ。<br>右の地図は58 m先まで表示。崖はオレンジ、ジャンプ台は青です。<br>回転着地・岩越え・すれすれの回避・無傷の100 mで加点。5秒以内に続けると最大5倍！<br>今日の1kmは端末の日付でコースが変わります。タイムはモード別に保存。','滑走スタート')
+$('help').onclick=()=>panel('help','遊び方','高速滑走は障害物なし。視点は C キーか右上のボタンで変更。<br>左右でターン、↑で加速、↓で減速。<br>Space / JUMP で岩を跳び越え、空中で左右を押すと一回転。青い台は自動ジャンプ。<br>右の地図は58 m先まで表示。崖はオレンジ、通常ジャンプ台は青、ラージヒルは紫です。<br>回転着地・岩越え・すれすれの回避・無傷の100 mで加点。5秒以内に続けると最大5倍！<br>今日の1kmは端末の日付でコースが変わります。タイムはモード別に保存。','滑走スタート')
 function jump(){
  if(mode!=='run')return
  if(air){if(air>.82)buffer=.19;return}
@@ -692,8 +695,8 @@ function update(dt){
  glide(dt)
  if(wild&&Math.floor(z/100)%6===2&&sections.size>24)for(let k of sections.keys())if(k<z/100-8)sections.delete(k)
  if(air){
- air+=dt/(bigAir?1.76:1.04);if(!fast&&dir&&air<.32&&!spin){spin=dir;turn=air}
- if(air>=1){landed={big:bigAir,rot:spin};bigAir=false;landing=1;air=0;spin=0;beep(154)}
+ air+=dt/(largeAir?(fast?2.35:2.8):bigAir?1.76:1.04);if(!fast&&dir&&air<.32&&!spin){spin=dir;turn=air}
+ if(air>=1){landed={big:bigAir,large:largeAir,rot:spin};bigAir=largeAir=false;landing=1;air=0;spin=0;beep(154)}
  }else{trail.push([x,z]);if(trail.length>120)trail.shift()}
  let list=fast?[]:objects()
  if(gain){
