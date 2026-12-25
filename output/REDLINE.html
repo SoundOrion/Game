@@ -882,7 +882,7 @@ function step(dt){
  lastPad=n;padTime=1.35;boost=Math.min(100,boost+18);note(760,.16);notify('BOOST PAD',.8)
  }
  if(Math.floor(prev/L)!==Math.floor(z/L)){
- if(demoState){laps=[];first=!first;show()}
+ if(demoState){first=!first;show()}
  laps.push(clock-lapTime);lapTime=clock
  if(kind!=='cruise'&&laps.length===(kind==='trial'?1:2)){finish();return}
  notify('LAP '+laps.length+'   '+fmt(laps[laps.length-1]),1.9);note(720,.22)
@@ -962,7 +962,7 @@ function show(){
  $('ctrl').hidden=!!demoState||!touch||state==='pause'
  $('shade').hidden=!['pause','result','help'].includes(state)
  $('camera').textContent=first?'車載':'後方'
- $('map').hidden=kind==='cruise'
+ $('map').hidden=kind==='cruise'&&!demoState
  mix()
 }
 let starting=false, colorRivals=false;
@@ -976,7 +976,7 @@ $('rivalMode').onclick=()=>{if(starting)return;colorRivals=!colorRivals;try{loca
 rivalToggle();
 async function start(){
  if(!ready||starting)return;
- if(kind==='race'&&!colorRivals){
+ if((kind==='race'||demoState)&&!colorRivals){
  starting=true;const oldState=state,oldTrack=track,oldKind=kind;
  $('go').disabled=true;$('rivalStatus').textContent='対戦車両を読み込み中…';
  let ok=false;try{ok=await prepareRivals()}finally{starting=false;$('go').disabled=false}
@@ -986,8 +986,8 @@ async function start(){
  }else paint();
  sound();keys={};flight=null;lift=kick=0;state='count';cd=3;boost=100
  z=x=speed=steer=side=hit=lean=immunity=shake=life=clock=lapTime=padTime=peak=airflow=0
- lastPad=-1;braking=thrust=draft=false;cars=[];laps=[];rank=kind==='race'?8:1
- if(kind==='race')for(let i=0;i<7;i++){
+ lastPad=-1;braking=thrust=draft=false;cars=[];laps=[];rank=(kind==='race'||demoState)?8:1
+ if(kind==='race'||demoState)for(let i=0;i<7;i++){
  cars.push({x:(i%2?1:-1)*3.25,z:8+i*7.4,v:0,lane:(i%3-1)*4.25,skill:i*.019,slow:false,fire:false,id:i+1})
  }
  show();note(420,.14);hud()
@@ -1013,20 +1013,20 @@ function pause(){
  dialog('pause','一時停止','走行距離　'+(z*T.scale/1000).toFixed(2)+' km<br>最高速度　'+Math.round(peak)+' km/h<br>経過時間　'+fmt(clock)+(rec?'<br>自己ベスト　'+fmt(rec):''),'レースに戻る')
 }
 function help(){
- dialog('help','遊び方','自動で加速します。PCでは ↑ でさらに加速。<br>← → または A・D で操舵。↓ または S で減速。<br>Space 長押しでブースト。水色の加速帯に乗ると残量も回復。前の車のすぐ後ろでは回復が速くなります。<br>スマホは画面下のボタンを長押し。<br>C で視点切替、P で一時停止。<br>T または時間帯ボタンで景色を変更。自動は60秒で一周します。<br>B または背景ボタンで標準／宇宙を切替。<br>オレンジの踏切で自動ジャンプ。直前にブーストで飛距離アップ。<br>フリー走行は他車なしで何周でも走れます。','スタート')
+ dialog('help','遊び方','自動で加速します。PCでは ↑ でさらに加速。<br>← → または A・D で操舵。↓ または S で減速。<br>Space 長押しでブースト。水色の加速帯に乗ると残量も回復。前の車のすぐ後ろでは回復が速くなります。<br>スマホは画面下のボタンを長押し。<br>C で視点切替、P で一時停止。<br>T または時間帯ボタンで景色を変更。自動は60秒で一周します。<br>B または背景ボタンで標準／宇宙を切替。<br>オレンジの踏切で自動ジャンプ。直前にブーストで飛距離アップ。<br>フリー走行は他車なしで何周でも走れます。DEMOは対戦相手7台と自動走行します。','スタート')
 }
 function home(){if(demoState){kind=demoState.kind;first=demoState.first;demoState=null}state='menu';clock=0;keys={};select(track,kind);show()}
 function camera(){first=!first;show();if(state==='run')notify(first?'ON BOARD':'CHASE',.72)}
 function hud(){
  let lap=laps.length+1
- $('pos').innerHTML=kind==='race'?'<b>'+rank+'</b> / 8<small>LAP　'+Math.min(lap,2)+' / 2</small>':kind==='trial'?'<small>TIME ATTACK</small>'+((L-z)*T.scale/1000).toFixed(2)+' km':'<small>FREE RUN</small>'+(z*T.scale/1000).toFixed(2)+' km'
+ $('pos').innerHTML=demoState?'<b>'+rank+'</b> / 8<small>DEMO　LAP '+lap+'</small>':kind==='race'?'<b>'+rank+'</b> / 8<small>LAP　'+Math.min(lap,2)+' / 2</small>':kind==='trial'?'<small>TIME ATTACK</small>'+((L-z)*T.scale/1000).toFixed(2)+' km':'<small>FREE RUN</small>'+(z*T.scale/1000).toFixed(2)+' km'
  $('timer').innerHTML=fmt(clock)+'<small>'+(rec?'BEST　'+fmt(rec):kind==='cruise'?'MAX　'+Math.round(peak)+' KM/H':T.name)+'</small>'
  $('km').textContent=Math.round(speed);$('fill').style.width=boost+'%';$('fill').style.background=thrust?'#32ffff':'#d9ff30'
  $('charge').textContent='BOOST　'+Math.floor(boost)+'%'
  $('count').textContent=state==='count'?Math.ceil(cd):''
  let k=bend(z+Math.max(28,speed/T.scale*.27))
  $('alert').textContent=jumpLabel()||(life>0?toast:thrust?'BOOST':draft?'SLIPSTREAM':Math.abs(k)>.005&&speed>T.top*.71?(k>0?'右カーブ　❯❯':'❮❮　左カーブ'):'')
- if(kind!=='cruise')minimap()
+ if(kind!=='cruise'||demoState)minimap()
 }
 function paint(){
  if(!oak){oak=foliage();stand=grandstand()}
