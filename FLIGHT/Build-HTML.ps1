@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -13,6 +13,10 @@ foreach ($name in @('tokyo.webp','worlds.webp')) {
     if (!$js.Contains("'$name'")) { throw "Image reference missing: $name" }
     $js = $js.Replace("'$name'", "'" + $value + "'")
 }
+$cssTag = '<link rel="stylesheet" href="style.css">'
+if (!$html.Contains($cssTag)) { throw 'style.css tag not found' }
+$css = [IO.File]::ReadAllText((Join-Path $sourceDir 'style.css'), $utf8)
+$html = $html.Replace($cssTag, '<style>' + $css + '</style>')
 $dataDir = Join-Path $PSScriptRoot 'data'
 [void][IO.Directory]::CreateDirectory($dataDir)
 $items = @(Get-ChildItem -LiteralPath $dataDir -File | Where-Object {
