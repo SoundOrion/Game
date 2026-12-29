@@ -147,7 +147,7 @@ function chooseTime(i){
  updateSky()
 }
 function updateSky(){
- let phase=timeMode?timeMode-1:mod(clock,60)/15
+ let phase=timeMode?timeMode-1:mod(clock+(track===1?45:0),60)/15
  let n=Math.floor(phase),t=clamp((phase-n-.38)/.62,0,1)
  t=t*t*(3-2*t)
  let weights=[0,0,0,0];weights[n]=1-t;weights[(n+1)%4]=t
@@ -209,8 +209,8 @@ function cosmicBackground(){
 }
 function background(){
  if(worldStyle==='space'&&images.cosmos){cosmicBackground();return}
- let w=Math.max(W*1.32,H*1.85),h=w/3
- let px=(W-w)/2+Math.sin(heading)*w*.107
+ let w=Math.max(W*1.20,H*2.1),h=w/3
+ let px=(W-w)/2+Math.sin(heading)*w*.09
  let sy=[1,421,841][track],top=Math.min(0,skyline-h*[.68,.61,.63][track])
  rect('#435272',0,0,W,H)
  let dayImage=track===0?images.sky:images.day
@@ -283,7 +283,7 @@ function atmosphere(){
  glow(skyX,H*.55,H*.08,H*.14,'#ffe6b12c')
  }
  if(night>0){
- g.globalAlpha=night;g.globalCompositeOperation='multiply'
+ g.globalAlpha=night*(track===1?.54:1);g.globalCompositeOperation='multiply'
  let shadows=g.createLinearGradient(0,0,0,H)
  shadows.addColorStop(0,'#d4e2ff');shadows.addColorStop(.37,track===0?'#425382':'#879bd2');shadows.addColorStop(.6,'#7482b6');shadows.addColorStop(1,'#495884')
  rect(shadows,0,0,W,H)
@@ -333,16 +333,8 @@ function road(p,q){
  let far={...q,b:q.b-2.5}
  
  strip(track===0?(dark?'#484d55':'#494e56'):track===1?(dark?'#20253e':'#1f253d'):(dark?'#343851':'#363952'),p,far,-rail,rail)
+ surface(p,q)
  for(let s of [-1,1]){
- strip(track===0?'#32374150':'#05091c45',p,q,s*5.7,s*7.8)
- strip('#080d1819',p,q,s*1.37,s*2)
- strip('#0c0f261c',p,q,s*3.9,s*4.3)
- if(track===1){
- g.save();g.globalAlpha=.22+lamps*.78
- strip(s<0?'#ff37782a':'#18beff29',p,q,s*6.4,s*8)
- if(dark)strip(s<0?'#fa60972e':'#5ad6ff31',p,q,s*5,s*7)
- g.restore()
- }
  if(track===2||mod(i,5)<2)strip(track===2?'#a5b1df65':'#e2edf3ce',p,q,2.74*s,2.85*s)
  strip('#e7edfa',p,q,7.65*s,7.81*s)
  strip(alt?T.edge:track===0?'#f8f6e8':'#273657',p,q,s*7.86,s*8.95)
@@ -372,22 +364,6 @@ function road(p,q){
  strip(j%2?'#fff':'#141623',p,mid,-7.8+j*.65,-7.15+j*.65)
  strip(j%2?'#141623':'#fff',mid,q,-7.8+j*.65,-7.15+j*.65)
  }}
-}
-function tower(p,s,i){
- let q=p.q,d=17+noise(i*s)*12,w=(9+noise(i)*9)*q,h=(17+noise(i+42)*62)*q
- let a=p.a+s*d*q-(s<0?w:0)
- if(a>W||a+w<0)return
- let b=p.b-h
- rect(tint(0x445970,0x0d1225,lamps),a,b,w,h)
- rect(tint(0x7993ae,0x171f35,lamps),a+w*.14,b,w*.83,h)
- let glass=tint(0xbddaf2,0x7899ce,lamps),rooms=tint(0x45566b,0xffdd9f,lamps)
- let col=s<0?'#fe437f':'#53d2ff'
- rect(col,a+(s<0?w*.96:0),b,.15*q,h)
- for(let y=1;y<Math.min(32,h/(q*2));y++){
- if(b+2*q*y<-q||b+2*q*y>H)continue
- for(let j=0;j<5;j++)if(noise(i+y*15+j)>.39)rect(noise(i*y-j)>.25?glass:rooms,a+(j*.18+.07)*w,b+2*q*y,w*.13,.72*q)
- }
- if(i%3===0){rect(col,a+w*.07,b+h*.49,w*.8,3.8*q);label('R / 速',a+w*.45,b+h*.49+2.7*q,2.6*q,'#fff',w*.76)}
 }
 function gantry(p,start=false){
  let {a,b,q}=p
@@ -447,7 +423,15 @@ function pillars(p){
  if(track===2&&!gap(p.s)&&i%15===0){
  let a=p.a+s*18*p.q,u=p.q
  poly('#263357',[a,p.b+24*u],[a-s*4*u,p.b-13*u],[a,p.b-18*u],[a+s*5*u,p.b+25*u])
- line('#44fff7',.22*u,[a,p.b+11*u],[a-s*3.3*u,p.b-12*u])
+ const point=(dx,y)=>[a+s*dx*u,p.b+y*u]
+ poly('#101837',point(-4,-13),point(-1,-11),point(3,24),point(0,24))
+ poly('#7185ae',point(-4,-13),point(0,-18),point(-1,-11))
+ poly('#405681',point(0,-18),point(5,25),point(3,24),point(-1,-11))
+ line('#89b7e5',.07*u,point(0,-18),point(5,25))
+ line('#44fff7',.22*u,point(-3.3,-12),point(-.7,11))
+ line('#44fff7',.12*u,point(-3.3,-12),point(-.55,-15.4))
+ glow(...point(-3.3,-12),1.7*u,1.7*u,'#49fff7bc')
+ for(let j=0;j<5;j++)line('#99cfff',.12*u,point(-2.5+j*.19,-8+j*1.6),point(-1.4+j*.19,-8.8+j*1.6))
  }
  }}
 function scenery(p,q){
@@ -455,21 +439,27 @@ function scenery(p,q){
  let i=Math.floor(mod(p.s,L)/3),alt=i%6<3
  for(let s of [-1,1]){
  let offset=s*(track===0?11:9.4),color=s===1?T.edge:track===1?'#ff347e':T.edge
- if(track===1&&i%4===0&&(i%128<88||s<0))tower(p,s,i)
  if(track===0&&i%96<32){
  let [a,b]=at(p,s*15,8.2),[d,e]=at(q,s*15,8.2)
- let width=Math.abs(d-a)+1,src=s>0?7-i%8:i%8
- if(width>0&&Math.min(a,d)<W&&Math.max(a,d)>0){
- g.save();g.translate(Math.min(a,d),s>0?e:b)
- g.transform(1,(s>0?b-e:e-b)/width,0,1,0,0)
- g.drawImage(stand,src*96,0,96,336,0,0,width,8.1*p.q);g.restore()
- }
+ if(s>0)wall(stand,(7-i%8)*96,0,96,336,d,e,8.3*q.q,a,b,8.3*p.q)
+ else wall(stand,i%8*96,0,96,336,a,b,8.3*p.q,d,e,8.3*q.q)
  }else if(track===0&&i%3===0){
  let u=p.q,w=(7+noise(i+s)*5)*u,a=p.a+s*(18+noise(i)*6)*u
  if(a+w>0&&a-w<W)g.drawImage(oak,a-w*.5,p.b-w*1.07,w,w*1.09)
  }
  panel(track===0?(alt?'#e1e6e5':'#bdc6c8'):'#121933',p,q,offset,0,1.14)
  panel(track===0?(i%12<5?'#cd2336':'#2b4466'):color,p,q,offset,.66,.91)
+ panel('#060c1c8f',p,q,offset,0,.19)
+ panel('#ffffff50',p,q,offset,.96,1.02)
+ strip('#08132355',p,q,offset,offset-s*.62)
+ if(track!==0&&p.d<84){
+  panel(color+'4a',p,q,offset,.48,1.03)
+  panel('#ffffffba',p,q,offset,.79,.85)
+  if(i%2===0){
+   const [a,b]=at(p,offset,.78)
+   glow(a,b,p.q*1.8,p.q*.65,color+'88')
+  }
+ }
  if(track!==0)panel('#e3feff',p,q,offset,1.05,1.12)
  if(i%3===0&&track===0){
  line('#273e4c',.07*p.q,at(p,offset,1),at(p,offset,3.35))
@@ -500,7 +490,16 @@ function vehicle(a,b,w,idx,fire,angle,stop){
  if(w<2||a<-w||a>W+w)return
  let jet=track===2,ours=idx===0
  g.save();g.translate(a,b)
- if(!ours||!flight)glow(0,0,w*.68,w*.098,'#050616ed')
+ if(!ours||!flight){
+  glow(0,0,w*.74,w*.112,'#010413fd')
+  if(!jet){
+   g.fillStyle='#030510b5';g.beginPath();g.ellipse(0,-w*.013,w*.46,w*.044,0,0,tau);g.fill()
+   for(let s of [-1,1]){
+    glow(s*w*.39,w*.007,w*.14,w*.034,'#000107ff')
+    if(track===1||stop)glow(s*w*.27,w*.034,w*.21,w*.10,stop?'#ff123a99':'#fc18485c')
+   }
+  }
+ }
  if(jet)g.translate(0,w*(-.1+.016*Math.sin(clock*4+idx)))
  g.rotate(angle)
  let top=-w*.47
@@ -517,6 +516,12 @@ function vehicle(a,b,w,idx,fire,angle,stop){
  for(let s of [-1,1]){
  let a=s*w*(jet?.21:.335),b=-(jet?.169:.228)*w
  if(jet||stop||lamps>.02){g.save();if(!jet&&!stop)g.globalAlpha*=lamps;glow(a,b,w*.17,w*.09,jet?'#00ffffb9':stop?'#ff1616ed':'#ff001dd5');g.restore()}
+ if(!jet&&(lamps>.2||stop)){
+  g.save();g.globalCompositeOperation='screen';g.globalAlpha*=stop?1:lamps*.8
+  glow(s*.254*w,-.226*w,w*.19,w*.036,'#ff001bdf')
+  line('#ffb6a2',w*(stop?.009:.004),[s*.133*w,-.221*w],[s*.33*w,-.228*w],[s*.389*w,-.25*w])
+  g.restore()
+ }
  if(fire){
  let off=s*w*(jet?.21:.092),y=-w*(jet?.173:.091)
  glow(off,y,w*.12,w*.125,'#00adfffd');glow(off,y,w*.065,w*.075,'#fffffffe')
@@ -579,6 +584,15 @@ function draw(){
  if(list.length&&p.d<list[list.length-1].d)break
  list.push(p)
  }
+ if(track===1){
+  for(let i=list.length-1;i>=0;i--){
+   const p=list[i],j=Math.floor(mod(p.s,L)/3)
+   if(p.d>255)continue
+   g.globalAlpha=clamp((255-p.d)/135,0,1)
+   for(let s of [-1,1])if(j%10===(s<0?2:7)&&noise(j+s)>.35)tower(p,s,j)
+  }
+  g.globalAlpha=1
+ }
  if(track===2)for(let i=list.length-1;i>=0;i--)pillars(list[i])
  if(track!==2)rect(track===0?(worldStyle==='space'?'#354358':'#597943'):'#14162b',0,Math.min(...list.map(p=>p.b)),W,H)
  for(let i=list.length-2;i>=0;i--){
@@ -630,6 +644,7 @@ function draw(){
  }else{
  bonnet()
  }
+ finishLight()
  if(menu){
  let shade=g.createLinearGradient(0,0,0,H);shade.addColorStop(0,'#050d2d44');shade.addColorStop(.46,'#050d2d00');shade.addColorStop(.63,'#050d2d14');shade.addColorStop(1,'#030712e8');rect(shade,0,0,W,H)
  }
@@ -777,8 +792,8 @@ $('skySwitch').onclick=nextSky
 $('worldSwitch').onclick=nextWorld
 $('worldstandard').onclick=()=>chooseWorld('standard')
 $('worldspace').onclick=()=>chooseWorld('space')
-let savedWorld='space'
-try{savedWorld=localStorage.getItem('redlineWorld')||'space'}catch{}
+let savedWorld='standard'
+try{savedWorld=localStorage.getItem('redlineWorld')||'standard'}catch{}
 chooseWorld(savedWorld)
 let savedTime=0
 try{savedTime=Number(localStorage.getItem('redlineSky'))}catch{}
@@ -819,7 +834,7 @@ async function start(){
  $('go').disabled=true;$('rivalStatus').textContent='対戦車両を読み込み中…';
  let ok=false;try{ok=await prepareRivals()}finally{starting=false;$('go').disabled=false}
  if(state!==oldState||track!==oldTrack||kind!==oldKind)return;
- if(!ok){home();$('rivalStatus').textContent='別車両がありません。画像を追加するか、色違いをONにしてください。';return}
+ if(!ok){colorRivals=true;rivalToggle();paint()}
  $('rivalStatus').textContent='';
  }else paint();
  sound();keys={};flight=null;lift=kick=0;state='count';cd=3;boost=100
